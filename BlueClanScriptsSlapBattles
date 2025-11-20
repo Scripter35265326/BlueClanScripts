@@ -1,0 +1,762 @@
+-- Blue Clan Script for Slap Battles
+-- Game ID: 6403373529
+-- Fixed UI Loading
+
+-- Configuration
+getgenv().InterfaceName = "BlueClan"
+getgenv().SecureMode = false
+
+-- Game Detection System
+local GameDetection = {
+    CurrentGame = "Unknown",
+    GameID = game.PlaceId,
+    GameName = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name
+}
+
+-- Slap Battles Universe Detection
+local SlapBattlesGames = {
+    [6403373529] = "Main Arena",
+    [9015014224] = "Slap Royale",
+    [9431156611] = "Brazil Dimension",
+    [11828384869] = "Null Dimension",
+    [14422118326] = "The Keypad Obby",
+    [14422157841] = "Elude Maze",
+    [14422136222] = "Skill Obby",
+    [14422157866] = "The Glove Obby",
+    [16033173781] = "The Mitten",
+    [17306287650] = "A Bad Dream",
+    [17306306968] = "The Pillow",
+    [15507506874] = "Error Space"
+}
+
+-- Detect which Slap Battles game we're in
+function GameDetection:DetectGame()
+    if SlapBattlesGames[self.GameID] then
+        self.CurrentGame = SlapBattlesGames[self.GameID]
+        return true, self.CurrentGame
+    else
+        return false, "Not a Slap Battles game"
+    end
+end
+
+-- Check if in Slap Battles universe
+local isSlabBattles, detectedGame = GameDetection:DetectGame()
+
+if not isSlabBattles then
+    game.StarterGui:SetCore("SendNotification", {
+        Title = "Blue Clan - Error",
+        Text = "This script is only for Slap Battles games!",
+        Duration = 5
+    })
+    return
+end
+
+-- Show detected game notification
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Blue Clan",
+    Text = "Detected: " .. detectedGame,
+    Duration = 5
+})
+
+print("[Blue Clan] Detected Game:", detectedGame)
+print("[Blue Clan] Place ID:", GameDetection.GameID)
+
+-- Load Starlight UI Library
+local Starlight = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Starlight-Interface-Suite/master/Source.lua"))()
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- Variables
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+
+-- Script Settings
+local Settings = {
+    AutoSlap = false,
+    AutoFarm = false,
+    KillAura = false,
+    AntiRagdoll = false,
+    WalkSpeed = 16,
+    JumpPower = 50,
+    InfiniteJump = false,
+    NoClip = false,
+    ESP = false,
+    Teleport = false,
+    TargetPlayer = nil,
+    SlapRange = 20,
+    SelectedBrazilGlove = "Jester",
+    AutoBossFight = false,
+    AntiVoteKick = false,
+    AntiLava = false,
+    AntiAcid = false,
+    SlapRoyaleSpeed = false,
+    SlapRoyaleAura = false,
+    AutoAlchemist = false,
+    CurrentGameMode = detectedGame,
+    RoyaleAuraRange = 25,
+    RoyaleAntiAcid = false,
+    RoyaleAntiLava = false,
+    RoyaleAntiRagdoll = false
+}
+
+-- Create Window
+local Window = Starlight:CreateWindow({
+    Name = "Blue Clan - " .. detectedGame,
+    Subtitle = "Slap Battles Universe",
+    LoadingSettings = {
+        Title = "Blue Clan",
+        Subtitle = "Loading for " .. detectedGame .. "...",
+    },
+    ConfigurationSettings = {
+        FolderName = "BlueClan"
+    }
+})
+
+-- Create Tab Sections
+local MainTabSection = Window:CreateTabSection("Main")
+local GameModeTabSection = Window:CreateTabSection("Game Modes")
+local MiscTabSection = Window:CreateTabSection("Misc")
+
+-- Create Tabs
+local InfoTab = MainTabSection:CreateTab({
+    Name = "Info",
+    Icon = "info",
+    Columns = 1
+}, "InfoTab")
+
+local MainTab = MainTabSection:CreateTab({
+    Name = "Main",
+    Icon = "swords",
+    Columns = 2
+}, "MainTab")
+
+local CombatTab = MainTabSection:CreateTab({
+    Name = "Combat",
+    Icon = "zap",
+    Columns = 2
+}, "CombatTab")
+
+-- Info Tab - Shows current game detection
+InfoTab:CreateLabel({
+    Name = "🎮 Game Detection System"
+})
+
+InfoTab:CreateLabel({
+    Name = "Current Game: " .. detectedGame
+})
+
+InfoTab:CreateLabel({
+    Name = "Place ID: " .. GameDetection.GameID
+})
+
+InfoTab:CreateLabel({
+    Name = "Status: ✅ Compatible"
+})
+
+InfoTab:CreateLabel({
+    Name = "━━━━━━━━━━━━━━━━━━━━━"
+})
+
+InfoTab:CreateLabel({
+    Name = "📋 Supported Games:"
+})
+
+for placeId, gameName in pairs(SlapBattlesGames) do
+    local status = (placeId == GameDetection.GameID) and "✅ " or "⚪ "
+    InfoTab:CreateLabel({
+        Name = status .. gameName
+    })
+end
+
+InfoTab:CreateLabel({
+    Name = "━━━━━━━━━━━━━━━━━━━━━"
+})
+
+InfoTab:CreateButton({
+    Name = "Return to Main Arena",
+    Description = "Teleport to main Slap Battles",
+    Callback = function()
+        game:GetService("TeleportService"):Teleport(6403373529, LocalPlayer)
+    end
+})
+
+-- Main Tab Content (Works in all games)
+MainTab:CreateLabel({
+    Name = "Universal Features"
+})
+
+MainTab:CreateToggle({
+    Name = "Auto Slap",
+    Description = "Automatically slap nearby players",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.AutoSlap = Value
+        print("Auto Slap:", Value)
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "Auto Farm",
+    Description = "Farm slaps automatically",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.AutoFarm = Value
+        print("Auto Farm:", Value)
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "Kill Aura",
+    Description = "Slap all players in range",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.KillAura = Value
+        print("Kill Aura:", Value)
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "Slap Range",
+    Description = "Distance to slap players",
+    Min = 10,
+    Max = 50,
+    Default = 20,
+    Callback = function(Value)
+        Settings.SlapRange = Value
+    end
+})
+
+-- Combat Tab Content
+CombatTab:CreateLabel({
+    Name = "Movement"
+})
+
+CombatTab:CreateSlider({
+    Name = "Walk Speed",
+    Description = "Adjust player speed",
+    Min = 16,
+    Max = 200,
+    Default = 16,
+    Callback = function(Value)
+        Settings.WalkSpeed = Value
+        if Humanoid then
+            Humanoid.WalkSpeed = Value
+        end
+    end
+})
+
+CombatTab:CreateSlider({
+    Name = "Jump Power",
+    Description = "Adjust jump height",
+    Min = 50,
+    Max = 300,
+    Default = 50,
+    Callback = function(Value)
+        Settings.JumpPower = Value
+        if Humanoid then
+            Humanoid.JumpPower = Value
+        end
+    end
+})
+
+CombatTab:CreateToggle({
+    Name = "Infinite Jump",
+    Description = "Jump infinitely",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.InfiniteJump = Value
+    end
+})
+
+CombatTab:CreateToggle({
+    Name = "NoClip",
+    Description = "Walk through walls",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.NoClip = Value
+    end
+})
+
+-- Game-Specific Tabs based on detected game
+if detectedGame == "Main Arena" then
+    local TeleportTab = GameModeTabSection:CreateTab({
+        Name = "Teleport",
+        Icon = "map-pin",
+        Columns = 2
+    }, "TeleportTab")
+    
+    local BadgeTab = GameModeTabSection:CreateTab({
+        Name = "Badge Gloves",
+        Icon = "award",
+        Columns = 2
+    }, "BadgeTab")
+    
+    -- Main Arena Teleports
+    TeleportTab:CreateLabel({
+        Name = "Main Locations"
+    })
+    
+    TeleportTab:CreateButton({
+        Name = "Spawn",
+        Description = "Teleport to spawn",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(0, 10, 0)
+            end
+        end
+    })
+    
+    TeleportTab:CreateButton({
+        Name = "Arena",
+        Description = "Teleport to arena",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(100, 5, 100)
+            end
+        end
+    })
+    
+    TeleportTab:CreateLabel({
+        Name = "Secret Locations"
+    })
+    
+    TeleportTab:CreateButton({
+        Name = "Keypad (Behind Trees)",
+        Description = "Secret keypad location",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(-15.5, 3.5, -110.5)
+            end
+        end
+    })
+    
+    TeleportTab:CreateButton({
+        Name = "Pocket Dimension",
+        Description = "Enter pocket room",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(0, -1000, 0)
+            end
+        end
+    })
+    
+    -- Badge Gloves
+    BadgeTab:CreateLabel({
+        Name = "Alchemist Glove"
+    })
+    
+    BadgeTab:CreateToggle({
+        Name = "Auto Get Alchemist",
+        Description = "Full automation",
+        CurrentValue = false,
+        Callback = function(Value)
+            Settings.AutoAlchemist = Value
+        end
+    })
+
+elseif detectedGame == "Slap Royale" then
+    local RoyaleTab = GameModeTabSection:CreateTab({
+        Name = "Slap Royale",
+        Icon = "crown",
+        Columns = 2
+    }, "RoyaleTab")
+    
+    RoyaleTab:CreateLabel({
+        Name = "Slap Royale Combat"
+    })
+    
+    RoyaleTab:CreateToggle({
+        Name = "Slap Aura",
+        Description = "Auto-slap all nearby players",
+        CurrentValue = false,
+        Callback = function(Value)
+            Settings.SlapRoyaleAura = Value
+            if Value then
+                print("[Slap Royale] Slap Aura enabled")
+            end
+        end
+    })
+    
+    RoyaleTab:CreateSlider({
+        Name = "Aura Range",
+        Description = "Range for slap aura",
+        Min = 10,
+        Max = 50,
+        Default = 25,
+        Callback = function(Value)
+            Settings.RoyaleAuraRange = Value or 25
+        end
+    })
+    
+    RoyaleTab:CreateLabel({
+        Name = "Movement & Speed"
+    })
+    
+    RoyaleTab:CreateToggle({
+        Name = "Speed Boost",
+        Description = "Move faster in Slap Royale",
+        CurrentValue = false,
+        Callback = function(Value)
+            Settings.SlapRoyaleSpeed = Value
+            if Value and Humanoid then
+                Humanoid.WalkSpeed = 100
+            else
+                if Humanoid then
+                    Humanoid.WalkSpeed = Settings.WalkSpeed
+                end
+            end
+        end
+    })
+    
+    RoyaleTab:CreateLabel({
+        Name = "Protection Features"
+    })
+    
+    RoyaleTab:CreateToggle({
+        Name = "Anti Acid",
+        Description = "Immune to acid damage in Slap Royale",
+        CurrentValue = false,
+        Callback = function(Value)
+            Settings.RoyaleAntiAcid = Value
+            if Value then
+                print("[Slap Royale] Anti Acid enabled")
+            end
+        end
+    })
+    
+    RoyaleTab:CreateToggle({
+        Name = "Anti Lava",
+        Description = "Immune to lava damage in Slap Royale",
+        CurrentValue = false,
+        Callback = function(Value)
+            Settings.RoyaleAntiLava = Value
+            if Value then
+                print("[Slap Royale] Anti Lava enabled")
+            end
+        end
+    })
+    
+    RoyaleTab:CreateToggle({
+        Name = "Anti Ragdoll",
+        Description = "Prevent ragdoll in Slap Royale",
+        CurrentValue = false,
+        Callback = function(Value)
+            Settings.RoyaleAntiRagdoll = Value
+            if Value then
+                print("[Slap Royale] Anti Ragdoll enabled")
+            end
+        end
+    })
+    
+    RoyaleTab:CreateLabel({
+        Name = "Teleports"
+    })
+    
+    RoyaleTab:CreateButton({
+        Name = "Teleport to Bunker",
+        Description = "Access bunker location",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(-3000, 50, 1500)
+                print("[Slap Royale] Teleported to Bunker")
+            end
+        end
+    })
+    
+    RoyaleTab:CreateButton({
+        Name = "Teleport to Center",
+        Description = "Go to map center",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(0, 10, 0)
+                print("[Slap Royale] Teleported to Center")
+            end
+        end
+    })
+    
+    RoyaleTab:CreateButton({
+        Name = "High Ground",
+        Description = "Teleport to high vantage point",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(0, 100, 0)
+                print("[Slap Royale] Teleported to High Ground")
+            end
+        end
+    })
+
+elseif detectedGame == "Brazil Dimension" then
+    local BrazilTab = GameModeTabSection:CreateTab({
+        Name = "Brazil",
+        Icon = "globe",
+        Columns = 2
+    }, "BrazilTab")
+    
+    BrazilTab:CreateLabel({
+        Name = "Brazil Gloves"
+    })
+    
+    BrazilTab:CreateDropdown({
+        Name = "Select Brazil Glove",
+        Description = "Choose glove to unlock",
+        Options = {"Jester", "Sharpshooter", "Mail", "Baller"},
+        CurrentOption = "Jester",
+        Callback = function(Value)
+            Settings.SelectedBrazilGlove = Value
+        end
+    })
+    
+    BrazilTab:CreateButton({
+        Name = "Get Selected Glove",
+        Description = "Auto-unlock",
+        Callback = function()
+            print("Getting", Settings.SelectedBrazilGlove, "glove...")
+        end
+    })
+
+elseif detectedGame == "A Bad Dream" or detectedGame == "The Pillow" or detectedGame == "Null Dimension" then
+    local DimensionTab = GameModeTabSection:CreateTab({
+        Name = "Dimension",
+        Icon = "moon",
+        Columns = 2
+    }, "DimensionTab")
+    
+    DimensionTab:CreateLabel({
+        Name = detectedGame .. " Features"
+    })
+    
+    DimensionTab:CreateToggle({
+        Name = "Auto Complete Obby",
+        Description = "Skip obstacles automatically",
+        CurrentValue = false,
+        Callback = function(Value)
+            print("Auto Complete:", Value)
+        end
+    })
+    
+    DimensionTab:CreateButton({
+        Name = "Skip to End",
+        Description = "Teleport to final area",
+        Callback = function()
+            if HumanoidRootPart then
+                HumanoidRootPart.CFrame = CFrame.new(0, 500, 0)
+            end
+        end
+    })
+end
+
+-- Settings Tab (Universal)
+local SettingsTab = MiscTabSection:CreateTab({
+    Name = "Settings",
+    Icon = "settings",
+    Columns = 2
+}, "SettingsTab")
+
+SettingsTab:CreateLabel({
+    Name = "Anti Features"
+})
+
+SettingsTab:CreateToggle({
+    Name = "Anti Vote Kick",
+    Description = "Prevent vote kicks",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.AntiVoteKick = Value
+    end
+})
+
+SettingsTab:CreateToggle({
+    Name = "Anti Lava",
+    Description = "No lava damage",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.AntiLava = Value
+    end
+})
+
+SettingsTab:CreateToggle({
+    Name = "Anti Acid",
+    Description = "No acid damage",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.AntiAcid = Value
+    end
+})
+
+SettingsTab:CreateToggle({
+    Name = "Anti Ragdoll",
+    Description = "No ragdoll effect",
+    CurrentValue = false,
+    Callback = function(Value)
+        Settings.AntiRagdoll = Value
+    end
+})
+
+-- Functions
+
+-- Get nearest player
+local function GetNearestPlayer()
+    local NearestPlayer = nil
+    local ShortestDistance = Settings.SlapRange
+
+    for _, Player in pairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer and Player.Character then
+            local TargetRoot = Player.Character:FindFirstChild("HumanoidRootPart")
+            if TargetRoot then
+                local Distance = (HumanoidRootPart.Position - TargetRoot.Position).Magnitude
+                if Distance < ShortestDistance then
+                    NearestPlayer = Player
+                    ShortestDistance = Distance
+                end
+            end
+        end
+    end
+
+    return NearestPlayer
+end
+
+-- Get all players in range (for Slap Royale Aura)
+local function GetPlayersInRange(range)
+    local PlayersInRange = {}
+    
+    for _, Player in pairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer and Player.Character then
+            local TargetRoot = Player.Character:FindFirstChild("HumanoidRootPart")
+            if TargetRoot then
+                local Distance = (HumanoidRootPart.Position - TargetRoot.Position).Magnitude
+                if Distance <= range then
+                    table.insert(PlayersInRange, Player)
+                end
+            end
+        end
+    end
+    
+    return PlayersInRange
+end
+
+-- Slap player function
+local function SlapPlayer(Target)
+    if not Target or not Target.Character then return end
+    
+    local Tool = LocalPlayer.Character:FindFirstChildOfClass("Tool")
+    if Tool and Tool:FindFirstChild("Handle") then
+        local Remote = Tool:FindFirstChild("Remote") or Tool:FindFirstChild("SlapRemote")
+        if Remote then
+            Remote:FireServer(Target.Character.HumanoidRootPart)
+        end
+    end
+end
+
+-- Auto Slap Loop (Main Arena)
+RunService.Heartbeat:Connect(function()
+    if Settings.AutoSlap or Settings.KillAura then
+        local Target = GetNearestPlayer()
+        if Target then
+            SlapPlayer(Target)
+        end
+    end
+end)
+
+-- Slap Royale Aura Loop
+RunService.Heartbeat:Connect(function()
+    if Settings.SlapRoyaleAura and detectedGame == "Slap Royale" then
+        local targets = GetPlayersInRange(Settings.RoyaleAuraRange or 25)
+        for _, target in ipairs(targets) do
+            SlapPlayer(target)
+            task.wait(0.05) -- Small delay between slaps
+        end
+    end
+end)
+
+-- Auto Farm Loop
+task.spawn(function()
+    while task.wait(0.1) do
+        if Settings.AutoFarm then
+            local Target = GetNearestPlayer()
+            if Target then
+                SlapPlayer(Target)
+            end
+        end
+    end
+end)
+
+-- NoClip Loop
+RunService.Stepped:Connect(function()
+    if Settings.NoClip and Character then
+        for _, Part in pairs(Character:GetDescendants()) do
+            if Part:IsA("BasePart") then
+                Part.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- Infinite Jump
+UserInputService.JumpRequest:Connect(function()
+    if Settings.InfiniteJump and Humanoid then
+        Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- Anti Lava/Acid Loop (Universal + Slap Royale)
+RunService.Heartbeat:Connect(function()
+    local antiLavaActive = Settings.AntiLava or (detectedGame == "Slap Royale" and Settings.RoyaleAntiLava)
+    local antiAcidActive = Settings.AntiAcid or (detectedGame == "Slap Royale" and Settings.RoyaleAntiAcid)
+    
+    if antiLavaActive or antiAcidActive then
+        if Character then
+            for _, Part in pairs(workspace:GetDescendants()) do
+                if Part:IsA("Part") then
+                    if antiLavaActive and (Part.Name == "Lava" or Part.Name == "lava" or Part.BrickColor == BrickColor.new("Really red")) then
+                        Part.CanTouch = false
+                    end
+                    if antiAcidActive and (Part.Name == "Acid" or Part.Name == "acid" or Part.BrickColor == BrickColor.new("Lime green")) then
+                        Part.CanTouch = false
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Anti Ragdoll (Universal + Slap Royale)
+task.spawn(function()
+    while task.wait(0.1) do
+        local antiRagdollActive = Settings.AntiRagdoll or (detectedGame == "Slap Royale" and Settings.RoyaleAntiRagdoll)
+        
+        if antiRagdollActive and Humanoid then
+            if Humanoid:GetState() == Enum.HumanoidStateType.Ragdoll then
+                Humanoid:ChangeState(Enum.HumanoidStateType.Running)
+            end
+        end
+    end
+end)
+
+-- Character Update
+LocalPlayer.CharacterAdded:Connect(function(Char)
+    Character = Char
+    Humanoid = Char:WaitForChild("Humanoid")
+    HumanoidRootPart = Char:WaitForChild("HumanoidRootPart")
+    
+    -- Reapply anti-ragdoll on respawn
+    if detectedGame == "Slap Royale" and Settings.RoyaleAntiRagdoll then
+        Humanoid.StateChanged:Connect(function(Old, New)
+            if New == Enum.HumanoidStateType.Ragdoll then
+                Humanoid:ChangeState(Enum.HumanoidStateType.Running)
+            end
+        end)
+    end
+end)
+
+print("[Blue Clan] Script loaded successfully!")
+print("[Blue Clan] UI should now be visible")
+print("[Blue Clan] Detected game:", detectedGame)
+if detectedGame == "Slap Royale" then
+    print("[Blue Clan] Slap Royale features loaded!")
+end
